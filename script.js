@@ -1,129 +1,93 @@
-/* =========================================
-   FECHA DE INICIO DE NUESTRA RELACIÓN
-========================================= */
-
-const fechaInicio = new Date("2025-09-09T14:00:00");
-
-
-/* =========================================
-   CONTADOR
-========================================= */
+const fechaInicio = new Date(2025, 8, 9, 14);
+const camposContador = ["dias", "horas", "minutos", "segundos"]
+    .map(id => document.getElementById(id));
 
 function actualizarContador() {
+    const total = Math.max(0, Math.floor((Date.now() - fechaInicio) / 1000));
+    const valores = [
+        Math.floor(total / 86400),
+        Math.floor(total / 3600) % 24,
+        Math.floor(total / 60) % 60,
+        total % 60
+    ];
 
-    const ahora = new Date();
-
-    // Diferencia entre ahora y el inicio
-    const diferencia = ahora - fechaInicio;
-
-
-    // Convertimos la diferencia a diferentes unidades
-
-    const dias = Math.floor(
-        diferencia / (1000 * 60 * 60 * 24)
-    );
-
-
-    const horas = Math.floor(
-        (diferencia / (1000 * 60 * 60)) % 24
-    );
-
-
-    const minutos = Math.floor(
-        (diferencia / (1000 * 60)) % 60
-    );
-
-
-    const segundos = Math.floor(
-        (diferencia / 1000) % 60
-    );
-
-
-    // Mostramos los valores en HTML
-
-    document.getElementById("dias").textContent = dias;
-
-    document.getElementById("horas").textContent =
-        String(horas).padStart(2, "0");
-
-    document.getElementById("minutos").textContent =
-        String(minutos).padStart(2, "0");
-
-    document.getElementById("segundos").textContent =
-        String(segundos).padStart(2, "0");
+    camposContador.forEach((campo, indice) => {
+        const valor = String(valores[indice]).padStart(indice === 0 ? 1 : 2, "0");
+        if (campo.textContent !== valor) campo.textContent = valor;
+    });
 }
-
-
-/* =========================================
-   INICIAR CONTADOR
-========================================= */
-
-// Primera actualización inmediata
 
 actualizarContador();
-
-
-// Después actualizamos cada segundo
-
 setInterval(actualizarContador, 1000);
 
-
-/* =========================================
-   BOTÓN "COMENZAR NUESTRA HISTORIA"
-========================================= */
-
-const botonComenzar = document.getElementById("comenzar");
-
-if (botonComenzar) {
-
-    botonComenzar.addEventListener("click", () => {
-
-        const siguienteSeccion =
-            document.getElementById("historia");
-
-        if (siguienteSeccion) {
-
-            siguienteSeccion.scrollIntoView({
-                behavior: "smooth"
-            });
-
+if ("IntersectionObserver" in window && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+    const observador = new IntersectionObserver((entradas) => {
+        for (const entrada of entradas) {
+            if (!entrada.isIntersecting) continue;
+            entrada.target.classList.add("aparecer");
+            observador.unobserve(entrada.target);
         }
+    }, { threshold: 0.12 });
 
-    });
-
+    document.querySelectorAll("[data-animar]").forEach(elemento => observador.observe(elemento));
 }
-/* =========================================
-   ANIMACIONES AL HACER SCROLL
-========================================= */
 
-const elementosAnimados = document.querySelectorAll(
-    ".poema, .momento"
-);
+const cancion = document.getElementById("cancion");
+const video = document.getElementById("video-recuerdo");
+cancion.querySelector("source").addEventListener("error", () => {
+    cancion.hidden = true;
+    document.getElementById("error-cancion").hidden = false;
+});
 
-const observador = new IntersectionObserver(
-    (elementos) => {
+cancion.addEventListener("play", () => video.pause());
+video.addEventListener("play", () => cancion.pause());
 
-        elementos.forEach((elemento) => {
+const visor = document.querySelector(".visor");
+const foto = visor.querySelector("img");
+const titulo = document.getElementById("visor-titulo");
+const cerrar = visor.querySelector(".cerrar");
+let fotos = [];
+let indiceFoto = 0;
+let enlaceActivo;
 
-            if (elemento.isIntersecting) {
+function mostrarFoto(indice) {
+    indiceFoto = (indice + fotos.length) % fotos.length;
+    const enlace = fotos[indiceFoto];
+    foto.alt = enlace.querySelector("img").alt;
+    foto.src = enlace.href;
+    titulo.textContent = enlace.dataset.titulo;
+}
 
-                elemento.target.classList.add("visible");
-
-                observador.unobserve(elemento.target);
-
-            }
-
+if (typeof visor.showModal === "function") {
+    document.querySelectorAll(".galeria-cuadricula, .album-cuadricula").forEach(cuadricula => {
+        const enlaces = Array.from(cuadricula.querySelectorAll("[data-foto]"));
+        enlaces.forEach((enlace, indice) => {
+            enlace.setAttribute("aria-haspopup", "dialog");
+            enlace.addEventListener("click", (evento) => {
+                if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+                evento.preventDefault();
+                fotos = enlaces;
+                enlaceActivo = enlace;
+                mostrarFoto(indice);
+                visor.showModal();
+            });
         });
+    });
+}
 
-    },
-    {
-        threshold: 0.15
-    }
-);
-
-
-elementosAnimados.forEach((elemento) => {
-
-    observador.observe(elemento);
-
+cerrar.addEventListener("click", () => visor.close());
+visor.querySelector(".anterior").addEventListener("click", () => mostrarFoto(indiceFoto - 1));
+visor.querySelector(".siguiente").addEventListener("click", () => mostrarFoto(indiceFoto + 1));
+visor.addEventListener("click", (evento) => {
+    if (evento.target !== visor) return;
+    const caja = visor.getBoundingClientRect();
+    if (evento.clientX < caja.left || evento.clientX > caja.right ||
+        evento.clientY < caja.top || evento.clientY > caja.bottom) visor.close();
+});
+visor.addEventListener("close", () => enlaceActivo?.focus());
+visor.addEventListener("keydown", (evento) => {
+    const desplazamiento = { ArrowLeft: -1, ArrowRight: 1 }[evento.key];
+    if (!desplazamiento) return;
+    evento.preventDefault();
+    mostrarFoto(indiceFoto + desplazamiento);
 });
