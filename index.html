@@ -25,6 +25,8 @@
 
     <main>
         <section class="portada" aria-labelledby="titulo">
+            <img class="foto-portada" src="images/portada.jpeg" alt=""
+                width="4160" height="3119" fetchpriority="high">
             <div class="marco portada-interior">
                 <div class="contenido-portada">
                     <p class="pequeno">Para Karin</p>
@@ -36,12 +38,8 @@
                         <div><span id="minutos">—</span><small>Minutos</small></div>
                         <div><span id="segundos">—</span><small>Segundos</small></div>
                     </div>
-                    <a class="boton" href="#historia">Comenzar nuestra historia <span aria-hidden="true">↓</span></a>
+                    <a id="comenzar" class="boton" href="#historia">Comenzar nuestra historia <span aria-hidden="true">↓</span></a>
                 </div>
-                <figure class="portada-foto">
-                    <img src="images/portada.jpeg" alt="Karin y su pareja sonriendo de noche"
-                        width="4160" height="3119" fetchpriority="high">
-                </figure>
             </div>
         </section>
 
@@ -320,6 +318,11 @@
             <a href="#inicio">Volver al inicio <span aria-hidden="true">↑</span></a>
         </div>
     </footer>
+
+    <button id="control-musica" class="control-musica" type="button" aria-controls="cancion" hidden>
+        <span aria-hidden="true">▶</span>
+        <span>Reanudar música</span>
+    </button>
 
     <dialog class="visor" aria-labelledby="visor-titulo">
         <div class="visor-interior">

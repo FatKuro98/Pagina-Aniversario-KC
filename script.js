@@ -34,12 +34,49 @@ if ("IntersectionObserver" in window && matchMedia("(prefers-reduced-motion: no-
 
 const cancion = document.getElementById("cancion");
 const video = document.getElementById("video-recuerdo");
-cancion.querySelector("source").addEventListener("error", () => {
+const controlMusica = document.getElementById("control-musica");
+const [iconoMusica, etiquetaMusica] = controlMusica.querySelectorAll("span");
+
+function actualizarControlMusica() {
+    const reproduce = !cancion.paused && !cancion.ended;
+    iconoMusica.textContent = reproduce ? "Ⅱ" : "▶";
+    etiquetaMusica.textContent = reproduce ? "Pausar música" : "Reanudar música";
+}
+
+function audioNoDisponible() {
     cancion.hidden = true;
+    controlMusica.hidden = true;
     document.getElementById("error-cancion").hidden = false;
+}
+
+function reproducirCancion() {
+    if (cancion.hidden) return;
+    controlMusica.hidden = false;
+    cancion.play().catch((error) => {
+        if (error.name === "NotSupportedError") audioNoDisponible();
+        actualizarControlMusica();
+    });
+}
+
+document.getElementById("comenzar").addEventListener("click", (evento) => {
+    if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    reproducirCancion();
 });
 
-cancion.addEventListener("play", () => video.pause());
+controlMusica.addEventListener("click", () => {
+    if (cancion.paused || cancion.ended) reproducirCancion();
+    else cancion.pause();
+});
+
+cancion.querySelector("source").addEventListener("error", audioNoDisponible);
+cancion.addEventListener("error", audioNoDisponible);
+cancion.addEventListener("play", () => {
+    video.pause();
+    controlMusica.hidden = false;
+    actualizarControlMusica();
+});
+cancion.addEventListener("pause", actualizarControlMusica);
+cancion.addEventListener("ended", actualizarControlMusica);
 video.addEventListener("play", () => cancion.pause());
 
 const visor = document.querySelector(".visor");
